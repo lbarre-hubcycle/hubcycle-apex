@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hubcycle Org Chart</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root {
+  --sidebar-width: 380px;
+  --bg: #f5f6fa;
+  --panel-bg: #ffffff;
+  --text: #2d3436;
+  --text-muted: #636e72;
+  --border: #dfe6e9;
+  --accent: #0984e3;
+  --accent-hover: #0770c2;
+  --danger: #d63031;
+  --danger-hover: #c0392b;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Top bar */
+.topbar {
+  height: 52px;
+  background: #2d3436;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  z-index: 100;
+  gap: 12px;
+}
+.topbar h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.5px; white-space: nowrap; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.topbar-actions button {
+  background: rgba(255,255,255,0.15);
+  color: white;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.topbar-actions button:hover { background: rgba(255,255,255,0.25); }
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.85);
+  white-space: nowrap;
+}
+.role-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #00b894;
+  color: white;
+}
+.role-badge.member { background: #636e72; }
+.sync-status { font-size: 11px; color: rgba(255,255,255,0.6); min-width: 90px; text-align: right; }
+
+/* Layout */
+.app-layout { display: flex; height: calc(100vh - 52px); }
+
+/* Bandeau lecture seule */
+.readonly-banner {
+  background: #ffeaa7;
+  color: #6c5300;
+  font-size: 13px;
+  text-align: center;
+  padding: 6px 12px;
+}
+body.member .app-layout { height: calc(100vh - 52px - 31px); }
+
+/* Sidebar */
+.sidebar {
+  width: var(--sidebar-width);
+  background: var(--panel-bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+body.member .sidebar { display: none; }
+.sidebar-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.sidebar-tab {
+  flex: 1;
+  padding: 12px 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  background: none;
+  transition: all 0.2s;
+}
+.sidebar-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.sidebar-content { flex: 1; overflow-y: auto; padding: 16px; }
+
+/* Forms */
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); }
+
+.btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: var(--danger-hover); }
+.btn-secondary { background: var(--border); color: var(--text); }
+.btn-secondary:hover { background: #c8d6e5; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-block { width: 100%; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+
+/* Item list */
+.item-list { list-style: none; }
+.item-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.item-list li:hover { border-color: var(--accent); background: #f0f7ff; }
+.item-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.item-color { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+.item-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-sub { font-size: 11px; color: var(--text-muted); }
+.item-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--border);
+}
+
+.add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px;
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 16px;
+  transition: all 0.2s;
+}
+.add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Edit panel */
+.edit-panel {
+  display: none;
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--panel-bg);
+  z-index: 10;
+  flex-direction: column;
+}
+.edit-panel.open { display: flex; }
+.edit-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.edit-panel-header button {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 2px;
+}
+.edit-panel-header h3 { font-size: 15px; font-weight: 600; }
+.edit-panel-body { flex: 1; overflow-y: auto; padding: 16px; }
+
+/* Chart area */
+.chart-area { flex: 1; position: relative; overflow: hidden; }
+.chart-container { width: 100%; height: 100%; cursor: grab; }
+.chart-container.grabbing { cursor: grabbing; }
+.chart-container svg { width: 100%; height: 100%; }
+
+/* Zoom controls */
+.zoom-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  overflow: hidden;
+}
+.zoom-controls button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: white;
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.zoom-controls button:hover { background: var(--bg); }
+.zoom-controls button + button { border-top: 1px solid var(--border); }
+
+/* Org node */
+.org-node { cursor: pointer; }
+body.member .org-node { cursor: default; }
+.org-node rect.node-bg {
+  fill: white;
+  stroke: #ddd;
+  stroke-width: 1.5;
+  rx: 10; ry: 10;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+  transition: stroke 0.2s;
+}
+.org-node:hover rect.node-bg { stroke-width: 2; }
+.org-node rect.node-stripe { rx: 10; ry: 10; }
+.org-node text.node-function { font-size: 13px; font-weight: 700; fill: #2d3436; }
+.org-node text.node-name { font-size: 12px; fill: #636e72; }
+.org-node text.node-title { font-size: 10px; fill: #b2bec3; }
+
+/* Links */
+.link-solid { fill: none; stroke: #b2bec3; stroke-width: 1.5; }
+.link-dotted { fill: none; stroke: #b2bec3; stroke-width: 1.5; stroke-dasharray: 6 4; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.modal h2 { font-size: 18px; margin-bottom: 16px; }
+.modal textarea {
+  width: 100%;
+  height: 300px;
+  font-family: monospace;
+  font-size: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Checkbox group */
+.checkbox-group { max-height: 150px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+.checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  text-transform: none;
+  font-weight: 400;
+  color: var(--text);
+}
+.checkbox-group label:hover { background: var(--bg); }
+
+/* Photo upload */
+.photo-upload { display: flex; align-items: center; gap: 12px; }
+.photo-preview {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+.photo-preview span { font-size: 20px; color: var(--text-muted); }
+
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin: 20px 0 10px;
+}
+
+/* Table des accès */
+.access-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.access-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.access-table td { padding: 8px; border-bottom: 1px solid var(--border); word-break: break-all; }
+.access-table select { padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; }
+.access-table .del-user {
+  background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 14px;
+}
+.access-table .del-user:hover { color: var(--danger); }
+
+/* ============ Écrans d'authentification ============ */
+.auth-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.auth-screen.open { display: flex; }
+.auth-card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+  padding: 36px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+.auth-card h1 { font-size: 20px; margin-bottom: 6px; }
+.auth-card .subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+.auth-card input[type=email] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.auth-card input[type=email]:focus { outline: none; border-color: var(--accent); }
+.auth-msg { font-size: 13px; margin-top: 14px; min-height: 18px; }
+.auth-msg.ok { color: #00885f; }
+.auth-msg.err { color: var(--danger); }
+.auth-logo {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  background: #2d3436;
+  color: white;
+  font-weight: 800;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+}
+.loading-dot { display: inline-block; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<!-- ============ Écran de connexion ============ -->
+<div class="auth-screen open" id="auth-loading">
+  <div class="auth-card">
+    <div class="auth-logo">H</div>
+    <h1>Hubcycle Org Chart</h1>
+    <p class="subtitle">Chargement<span class="loading-dot">…</span></p>
+  </div>
+</div>
+
+<div class="auth-screen" id="auth-login">
+  <div class="auth-card">
+    <div class="auth-logo">H</div>
+    <h1>Hubcycle Org Chart</h1>
+    <p class="subtitle">Entrez votre email professionnel : vous recevrez un lien de connexion (aucun mot de passe à retenir).</p>
+    <input type="email" id="login-email" placeholder="prenom@hubcycled.com" autocomplete="email">
+    <button class="btn btn-primary btn-block" id="login-btn" onclick="sendMagicLink()">Recevoir mon lien de connexion</button>
+    <div class="auth-msg" id="login-msg"></div>
+  </div>
+</div>
+
+<div class="auth-screen" id="auth-denied">
+  <div class="auth-card">
+    <div class="auth-logo">H</div>
+    <h1>Accès non autorisé</h1>
+    <p class="subtitle" id="denied-text">Votre adresse email n'est pas dans la liste des utilisateurs autorisés. Demandez à un administrateur de vous ajouter, puis reconnectez-vous.</p>
+    <button class="btn btn-secondary btn-block" onclick="logout()">Changer de compte</button>
+  </div>
+</div>
+
+<!-- ============ Application ============ -->
+<div class="topbar">
+  <h1>HUBCYCLE ORG CHART</h1>
+  <div class="topbar-actions">
+    <span class="sync-status" id="sync-status"></span>
+    <button onclick="exportJSON()">Export JSON</button>
+    <button class="admin-only" onclick="showImportModal()">Import JSON</button>
+    <button onclick="exportSVG()">Export SVG</button>
+    <button onclick="fitToScreen()">Ajuster</button>
+    <span class="user-chip">
+      <span id="user-email"></span>
+      <span class="role-badge" id="role-badge"></span>
+      <button onclick="logout()" title="Se déconnecter">Quitter</button>
+    </span>
+  </div>
+</div>
+
+<div class="readonly-banner" id="readonly-banner" style="display:none;">
+  👀 Mode lecture seule — l'organigramme se met à jour automatiquement. Contactez un administrateur pour toute modification.
+</div>
+
+<div class="app-layout">
+  <!-- Sidebar (admins uniquement) -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="sidebar-tab active" data-tab="business-lines">Pôles</button>
+      <button class="sidebar-tab" data-tab="people">Personnes</button>
+      <button class="sidebar-tab" data-tab="functions">Fonctions</button>
+      <button class="sidebar-tab" data-tab="access">Accès</button>
+    </div>
+    <div class="sidebar-content" style="position:relative;">
+
+      <div class="tab-panel active" id="tab-business-lines">
+        <button class="add-btn" onclick="editBusinessLine()">+ Ajouter un pôle</button>
+        <ul class="item-list" id="bl-list"></ul>
+      </div>
+
+      <div class="tab-panel" id="tab-people" style="display:none;">
+        <button class="add-btn" onclick="editPerson()">+ Ajouter une personne</button>
+        <ul class="item-list" id="people-list"></ul>
+      </div>
+
+      <div class="tab-panel" id="tab-functions" style="display:none;">
+        <button class="add-btn" onclick="editFunction()">+ Ajouter une fonction</button>
+        <ul class="item-list" id="func-list"></ul>
+      </div>
+
+      <div class="tab-panel" id="tab-access" style="display:none;">
+        <div class="form-group">
+          <label>Ajouter un utilisateur</label>
+          <input type="email" id="new-user-email" placeholder="email@exemple.com">
+        </div>
+        <div class="form-group">
+          <label>Rôle</label>
+          <select id="new-user-role">
+            <option value="member">Membre (lecture seule)</option>
+            <option value="admin">Administrateur (modification)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="addUser()">Ajouter</button>
+        <div class="section-title">Utilisateurs autorisés</div>
+        <table class="access-table">
+          <thead><tr><th>Email</th><th>Rôle</th><th></th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Panneaux d'édition -->
+      <div class="edit-panel" id="edit-bl">
+        <div class="edit-panel-header">
+          <button onclick="closePanel('edit-bl')">&larr;</button>
+          <h3 id="edit-bl-title">Ajouter un pôle</h3>
+        </div>
+        <div class="edit-panel-body">
+          <input type="hidden" id="bl-id">
+          <div class="form-group">
+            <label>Nom</label>
+            <input type="text" id="bl-name" placeholder="ex. Ventes">
+          </div>
+          <div class="form-group">
+            <label>Couleur</label>
+            <input type="color" id="bl-color" value="#0984e3" style="height:40px;padding:4px;">
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-block" onclick="saveBusinessLine()">Enregistrer</button>
+            <button class="btn btn-danger btn-sm" id="bl-delete-btn" style="display:none;" onclick="deleteBusinessLine()">Supprimer</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="edit-panel" id="edit-person">
+        <div class="edit-panel-header">
+          <button onclick="closePanel('edit-person')">&larr;</button>
+          <h3 id="edit-person-title">Ajouter une personne</h3>
+        </div>
+        <div class="edit-panel-body">
+          <input type="hidden" id="person-id">
+          <div class="form-group">
+            <label>Nom complet</label>
+            <input type="text" id="person-name" placeholder="ex. Jeanne Martin">
+          </div>
+          <div class="form-group">
+            <label>Intitulé de poste</label>
+            <input type="text" id="person-title" placeholder="ex. Directrice des ventes">
+          </div>
+          <div class="form-group">
+            <label>Photo</label>
+            <div class="photo-upload">
+              <div class="photo-preview" id="person-photo-preview"><span>?</span></div>
+              <div style="flex:1;">
+                <input type="text" id="person-photo" placeholder="URL d'image ou fichier">
+                <input type="file" id="person-photo-file" accept="image/*" style="margin-top:6px;font-size:12px;" onchange="handlePhotoUpload(event)">
+              </div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-block" onclick="savePerson()">Enregistrer</button>
+            <button class="btn btn-danger btn-sm" id="person-delete-btn" style="display:none;" onclick="deletePerson()">Supprimer</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="edit-panel" id="edit-function">
+        <div class="edit-panel-header">
+          <button onclick="closePanel('edit-function')">&larr;</button>
+          <h3 id="edit-func-title">Ajouter une fonction</h3>
+        </div>
+        <div class="edit-panel-body">
+          <input type="hidden" id="func-id">
+          <div class="form-group">
+            <label>Nom de la fonction</label>
+            <input type="text" id="func-name" placeholder="ex. Directeur commercial">
+          </div>
+          <div class="form-group">
+            <label>Pôle</label>
+            <select id="func-bl"></select>
+          </div>
+
+          <div class="section-title">Rattachement</div>
+          <div class="form-group">
+            <label>Rattaché à (lien direct)</label>
+            <select id="func-reports-to">
+              <option value="">-- Aucun (niveau racine) --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Lien pointillé vers</label>
+            <select id="func-dotted-to">
+              <option value="">-- Aucun --</option>
+            </select>
+          </div>
+
+          <div class="section-title">Personnes assignées</div>
+          <div class="form-group">
+            <div class="checkbox-group" id="func-people-checkboxes"></div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary btn-block" onclick="saveFunction()">Enregistrer</button>
+            <button class="btn btn-danger btn-sm" id="func-delete-btn" style="display:none;" onclick="deleteFunction()">Supprimer</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-area">
+    <div class="chart-container" id="chart-container">
+      <svg id="org-svg"></svg>
+    </div>
+    <div class="zoom-controls">
+      <button onclick="zoomIn()" title="Zoom avant">+</button>
+      <button onclick="zoomOut()" title="Zoom arrière">&minus;</button>
+      <button onclick="fitToScreen()" title="Ajuster">&#x26F6;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <h2>Importer des données JSON</h2>
+    <textarea id="import-json" placeholder="Collez votre JSON ici…"></textarea>
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="btn btn-primary" onclick="importJSON()">Importer</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ CONFIGURATION ============
+// Ces deux valeurs viennent de votre projet Supabase :
+// Settings → API → Project URL / anon public key.
+const SUPABASE_URL = "__SUPABASE_URL__";
+const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
+const POLL_INTERVAL_MS = 10000;
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ============ ÉTAT ============
+let data = { businessLines: [], people: [], functions: [] };
+let role = null;              // 'admin' | 'member'
+let currentUser = null;       // session.user
+let lastUpdatedAt = null;     // horodatage de la dernière version chargée/enregistrée
+let saveTimer = null;
+let saving = false;
+let pendingSave = false;
+let pollTimer = null;
+
+const isAdmin = () => role === 'admin';
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+// ============ AUTHENTIFICATION ============
+function show(screenId) {
+  document.querySelectorAll('.auth-screen').forEach(s => s.classList.remove('open'));
+  if (screenId) document.getElementById(screenId).classList.add('open');
+}
+
+async function sendMagicLink() {
+  const email = document.getElementById('login-email').value.trim();
+  const msg = document.getElementById('login-msg');
+  if (!email || !email.includes('@')) {
+    msg.textContent = "Entrez une adresse email valide.";
+    msg.className = 'auth-msg err';
+    return;
+  }
+  document.getElementById('login-btn').disabled = true;
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: window.location.origin + window.location.pathname }
+  });
+  document.getElementById('login-btn').disabled = false;
+  if (error) {
+    msg.textContent = "Erreur : " + error.message;
+    msg.className = 'auth-msg err';
+  } else {
+    msg.textContent = "📬 C'est envoyé ! Ouvrez l'email et cliquez sur le lien de connexion.";
+    msg.className = 'auth-msg ok';
+  }
+}
+
+async function logout() {
+  stopPolling();
+  await sb.auth.signOut();
+  show('auth-login');
+}
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    await enterApp(session);
+  } else {
+    show('auth-login');
+  }
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'SIGNED_IN' && session && !currentUser) {
+      await enterApp(session);
+    }
+    if (event === 'SIGNED_OUT') {
+      currentUser = null; role = null;
+      show('auth-login');
+    }
+  });
+}
+
+async function enterApp(session) {
+  currentUser = session.user;
+  show('auth-loading');
+
+  // Rôle de l'utilisateur (RLS : chacun ne voit que sa propre ligne, l'admin voit tout)
+  const { data: me, error } = await sb
+    .from('allowed_users')
+    .select('role')
+    .ilike('email', currentUser.email)
+    .maybeSingle();
+
+  if (error || !me) {
+    document.getElementById('denied-text').textContent =
+      "L'adresse " + currentUser.email + " n'est pas dans la liste des utilisateurs autorisés. " +
+      "Demandez à un administrateur de vous ajouter, puis reconnectez-vous.";
+    show('auth-denied');
+    return;
+  }
+
+  role = me.role;
+  document.getElementById('user-email').textContent = currentUser.email;
+  const badge = document.getElementById('role-badge');
+  badge.textContent = isAdmin() ? 'Admin' : 'Membre';
+  badge.className = 'role-badge' + (isAdmin() ? '' : ' member');
+  document.body.classList.toggle('member', !isAdmin());
+  document.getElementById('readonly-banner').style.display = isAdmin() ? 'none' : '';
+
+  const loaded = await loadRemote();
+  if (!loaded) {
+    setSyncStatus("Erreur de chargement", true);
+    show(null);
+    return;
+  }
+
+  show(null);
+  renderLists();
+  renderChart();
+  window._hasRendered = false;
+  setTimeout(fitToScreen, 100);
+  if (isAdmin()) refreshUsers();
+  startPolling();
+}
+
+// ============ SYNCHRONISATION ============
+function setSyncStatus(text, isError) {
+  const el = document.getElementById('sync-status');
+  el.textContent = text;
+  el.style.color = isError ? '#ff7675' : '';
+}
+
+function normalizeData(d) {
+  return {
+    businessLines: Array.isArray(d && d.businessLines) ? d.businessLines : [],
+    people: Array.isArray(d && d.people) ? d.people : [],
+    functions: Array.isArray(d && d.functions) ? d.functions : []
+  };
+}
+
+async function loadRemote() {
+  const { data: row, error } = await sb
+    .from('orgcharts')
+    .select('data, updated_at')
+    .eq('id', 1)
+    .maybeSingle();
+  if (error || !row) return false;
+  data = normalizeData(row.data);
+  lastUpdatedAt = row.updated_at;
+  setSyncStatus("À jour ✓");
+  return true;
+}
+
+// Appelé après chaque modification (admins) : enregistrement différé de 800 ms
+function save() {
+  renderChart();
+  if (!isAdmin()) return;
+  pendingSave = true;
+  setSyncStatus("Modifications…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushRemote, 800);
+}
+
+async function pushRemote() {
+  if (!isAdmin() || saving) return;
+  saving = true;
+  setSyncStatus("Enregistrement…");
+  const { data: row, error } = await sb
+    .from('orgcharts')
+    .update({ data: data, updated_by: currentUser.email })
+    .eq('id', 1)
+    .select('updated_at')
+    .single();
+  saving = false;
+  if (error || !row) {
+    setSyncStatus("Échec d'enregistrement — réessai…", true);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(pushRemote, 3000);
+  } else {
+    lastUpdatedAt = row.updated_at;
+    pendingSave = false;
+    setSyncStatus("Enregistré ✓");
+  }
+}
+
+function anyPanelOpen() {
+  return !!document.querySelector('.edit-panel.open');
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(pollRemote, POLL_INTERVAL_MS);
+  window.addEventListener('focus', pollRemote);
+}
+function stopPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+  window.removeEventListener('focus', pollRemote);
+}
+
+async function pollRemote() {
+  if (!currentUser || !role) return;
+  if (saving || pendingSave) return; // un enregistrement local est en cours : il prime
+  const { data: row, error } = await sb
+    .from('orgcharts')
+    .select('data, updated_at')
+    .eq('id', 1)
+    .maybeSingle();
+  if (error || !row) { setSyncStatus("Hors ligne ?", true); return; }
+  if (row.updated_at !== lastUpdatedAt) {
+    // Quelqu'un d'autre a publié une nouvelle version
+    if (isAdmin() && anyPanelOpen()) return; // ne pas écraser une édition en cours
+    data = normalizeData(row.data);
+    lastUpdatedAt = row.updated_at;
+    renderLists();
+    renderChart();
+    setSyncStatus("Mis à jour ✓");
+  } else {
+    setSyncStatus("À jour ✓");
+  }
+}
+
+// ============ GESTION DES ACCÈS (admins) ============
+async function refreshUsers() {
+  const { data: users, error } = await sb
+    .from('allowed_users')
+    .select('email, role')
+    .order('email');
+  const tbody = document.getElementById('users-tbody');
+  if (error || !users) { tbody.innerHTML = '<tr><td colspan="3">Erreur de chargement</td></tr>'; return; }
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td>${esc(u.email)}</td>
+      <td>
+        <select onchange="changeUserRole('${esc(u.email)}', this.value)" ${u.email === currentUser.email ? 'disabled title="Vous ne pouvez pas changer votre propre rôle"' : ''}>
+          <option value="member" ${u.role === 'member' ? 'selected' : ''}>Membre</option>
+          <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+        </select>
+      </td>
+      <td>${u.email === currentUser.email ? '' : `<button class="del-user" title="Retirer l'accès" onclick="removeUser('${esc(u.email)}')">✕</button>`}</td>
+    </tr>
+  `).join('');
+}
+
+async function addUser() {
+  const email = document.getElementById('new-user-email').value.trim().toLowerCase();
+  const newRole = document.getElementById('new-user-role').value;
+  if (!email || !email.includes('@')) { alert("Entrez une adresse email valide."); return; }
+  const { error } = await sb.from('allowed_users').upsert({ email, role: newRole });
+  if (error) { alert("Erreur : " + error.message); return; }
+  document.getElementById('new-user-email').value = '';
+  refreshUsers();
+}
+
+async function changeUserRole(email, newRole) {
+  const { error } = await sb.from('allowed_users').update({ role: newRole }).ilike('email', email);
+  if (error) alert("Erreur : " + error.message);
+  refreshUsers();
+}
+
+async function removeUser(email) {
+  if (!confirm("Retirer l'accès de " + email + " ?")) { refreshUsers(); return; }
+  const { error } = await sb.from('allowed_users').delete().ilike('email', email);
+  if (error) alert("Erreur : " + error.message);
+  refreshUsers();
+}
+
+// ============ ONGLETS ============
+document.querySelectorAll('.sidebar-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).style.display = '';
+    document.querySelectorAll('.edit-panel').forEach(p => p.classList.remove('open'));
+    if (tab.dataset.tab === 'access') refreshUsers();
+  });
+});
+
+// ============ LISTES ============
+function renderLists() {
+  if (!isAdmin()) return;
+  renderBLList();
+  renderPeopleList();
+  renderFuncList();
+}
+
+function renderBLList() {
+  const ul = document.getElementById('bl-list');
+  ul.innerHTML = data.businessLines.map(bl => `
+    <li onclick="editBusinessLine('${bl.id}')">
+      <div class="item-info">
+        <div class="item-color" style="background:${bl.color}"></div>
+        <div>
+          <div class="item-name">${esc(bl.name)}</div>
+          <div class="item-sub">${data.functions.filter(f=>f.businessLineId===bl.id).length} fonction(s)</div>
+        </div>
+      </div>
+    </li>
+  `).join('');
+}
+
+function renderPeopleList() {
+  const ul = document.getElementById('people-list');
+  ul.innerHTML = data.people.map(p => `
+    <li onclick="editPerson('${p.id}')">
+      <div class="item-info">
+        ${p.photo ? `<img class="item-avatar" src="${esc(p.photo)}" onerror="this.style.display='none'">` : `<div class="item-avatar" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:#636e72;font-size:13px;">${initials(p.name)}</div>`}
+        <div>
+          <div class="item-name">${esc(p.name)}</div>
+          <div class="item-sub">${esc(p.title)}</div>
+        </div>
+      </div>
+    </li>
+  `).join('');
+}
+
+function renderFuncList() {
+  const ul = document.getElementById('func-list');
+  ul.innerHTML = data.functions.map(f => {
+    const bl = data.businessLines.find(b=>b.id===f.businessLineId);
+    const ppl = f.peopleIds.map(pid => data.people.find(p=>p.id===pid)).filter(Boolean);
+    return `
+    <li onclick="editFunction('${f.id}')">
+      <div class="item-info">
+        <div class="item-color" style="background:${bl?bl.color:'#ccc'}"></div>
+        <div>
+          <div class="item-name">${esc(f.name)}</div>
+          <div class="item-sub">${ppl.map(p=>p.name).join(', ') || 'Non assignée'}</div>
+        </div>
+      </div>
+    </li>`;
+  }).join('');
+}
+
+// ============ ÉDITION PÔLE ============
+function editBusinessLine(id) {
+  if (!isAdmin()) return;
+  const panel = document.getElementById('edit-bl');
+  const isNew = !id;
+  const bl = isNew ? null : data.businessLines.find(b=>b.id===id);
+  document.getElementById('edit-bl-title').textContent = isNew ? 'Ajouter un pôle' : 'Modifier le pôle';
+  document.getElementById('bl-id').value = id || '';
+  document.getElementById('bl-name').value = bl ? bl.name : '';
+  document.getElementById('bl-color').value = bl ? bl.color : '#0984e3';
+  document.getElementById('bl-delete-btn').style.display = isNew ? 'none' : '';
+  panel.classList.add('open');
+}
+
+function saveBusinessLine() {
+  const id = document.getElementById('bl-id').value;
+  const name = document.getElementById('bl-name').value.trim();
+  if (!name) return;
+  const color = document.getElementById('bl-color').value;
+  if (id) {
+    const bl = data.businessLines.find(b=>b.id===id);
+    bl.name = name; bl.color = color;
+  } else {
+    data.businessLines.push({ id: uid(), name, color });
+  }
+  save(); renderLists();
+  closePanel('edit-bl');
+}
+
+function deleteBusinessLine() {
+  const id = document.getElementById('bl-id').value;
+  data.businessLines = data.businessLines.filter(b=>b.id!==id);
+  data.functions.forEach(f => { if (f.businessLineId===id) f.businessLineId=''; });
+  save(); renderLists();
+  closePanel('edit-bl');
+}
+
+// ============ ÉDITION PERSONNE ============
+function editPerson(id) {
+  if (!isAdmin()) return;
+  const panel = document.getElementById('edit-person');
+  const isNew = !id;
+  const p = isNew ? null : data.people.find(x=>x.id===id);
+  document.getElementById('edit-person-title').textContent = isNew ? 'Ajouter une personne' : 'Modifier la personne';
+  document.getElementById('person-id').value = id || '';
+  document.getElementById('person-name').value = p ? p.name : '';
+  document.getElementById('person-title').value = p ? p.title : '';
+  document.getElementById('person-photo').value = p ? p.photo : '';
+  document.getElementById('person-delete-btn').style.display = isNew ? 'none' : '';
+  updatePhotoPreview();
+  panel.classList.add('open');
+}
+
+function savePerson() {
+  const id = document.getElementById('person-id').value;
+  const name = document.getElementById('person-name').value.trim();
+  if (!name) return;
+  const title = document.getElementById('person-title').value.trim();
+  const photo = document.getElementById('person-photo').value.trim();
+  if (id) {
+    const p = data.people.find(x=>x.id===id);
+    p.name = name; p.title = title; p.photo = photo;
+  } else {
+    data.people.push({ id: uid(), name, title, photo });
+  }
+  save(); renderLists();
+  closePanel('edit-person');
+}
+
+function deletePerson() {
+  const id = document.getElementById('person-id').value;
+  data.people = data.people.filter(p=>p.id!==id);
+  data.functions.forEach(f => { f.peopleIds = f.peopleIds.filter(pid=>pid!==id); });
+  save(); renderLists();
+  closePanel('edit-person');
+}
+
+function handlePhotoUpload(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('person-photo').value = e.target.result;
+    updatePhotoPreview();
+  };
+  reader.readAsDataURL(file);
+}
+
+function updatePhotoPreview() {
+  const url = document.getElementById('person-photo').value;
+  const preview = document.getElementById('person-photo-preview');
+  if (url) {
+    preview.innerHTML = `<img src="${esc(url)}" onerror="this.parentNode.innerHTML='<span>?</span>'">`;
+  } else {
+    preview.innerHTML = '<span>?</span>';
+  }
+}
+document.getElementById('person-photo').addEventListener('input', updatePhotoPreview);
+
+// ============ ÉDITION FONCTION ============
+function editFunction(id) {
+  if (!isAdmin()) return;
+  const panel = document.getElementById('edit-function');
+  const isNew = !id;
+  const fn = isNew ? null : data.functions.find(f=>f.id===id);
+  document.getElementById('edit-func-title').textContent = isNew ? 'Ajouter une fonction' : 'Modifier la fonction';
+  document.getElementById('func-id').value = id || '';
+  document.getElementById('func-name').value = fn ? fn.name : '';
+
+  const blSel = document.getElementById('func-bl');
+  blSel.innerHTML = '<option value="">-- Choisir --</option>' +
+    data.businessLines.map(bl => `<option value="${bl.id}" ${fn && fn.businessLineId===bl.id?'selected':''}>${esc(bl.name)}</option>`).join('');
+
+  const otherFuncs = data.functions.filter(f => f.id !== id);
+  const reportsToSel = document.getElementById('func-reports-to');
+  reportsToSel.innerHTML = '<option value="">-- Aucun (niveau racine) --</option>' +
+    otherFuncs.map(f => `<option value="${f.id}" ${fn && fn.reportsTo===f.id?'selected':''}>${esc(f.name)}</option>`).join('');
+
+  const dottedToSel = document.getElementById('func-dotted-to');
+  dottedToSel.innerHTML = '<option value="">-- Aucun --</option>' +
+    otherFuncs.map(f => `<option value="${f.id}" ${fn && fn.dottedTo===f.id?'selected':''}>${esc(f.name)}</option>`).join('');
+
+  const cbContainer = document.getElementById('func-people-checkboxes');
+  cbContainer.innerHTML = data.people.map(p => `
+    <label><input type="checkbox" value="${p.id}" ${fn && fn.peopleIds.includes(p.id)?'checked':''}> ${esc(p.name)} <span style="color:var(--text-muted);font-size:11px;">${esc(p.title)}</span></label>
+  `).join('');
+
+  document.getElementById('func-delete-btn').style.display = isNew ? 'none' : '';
+  panel.classList.add('open');
+}
+
+function saveFunction() {
+  const id = document.getElementById('func-id').value;
+  const name = document.getElementById('func-name').value.trim();
+  if (!name) return;
+  const businessLineId = document.getElementById('func-bl').value;
+  const reportsTo = document.getElementById('func-reports-to').value;
+  const dottedTo = document.getElementById('func-dotted-to').value;
+  const peopleIds = Array.from(document.querySelectorAll('#func-people-checkboxes input:checked')).map(cb=>cb.value);
+  if (id) {
+    const fn = data.functions.find(f=>f.id===id);
+    fn.name = name; fn.businessLineId = businessLineId; fn.reportsTo = reportsTo;
+    fn.dottedTo = dottedTo; fn.peopleIds = peopleIds;
+  } else {
+    data.functions.push({ id: uid(), name, businessLineId, reportsTo, dottedTo, peopleIds });
+  }
+  save(); renderLists();
+  closePanel('edit-function');
+}
+
+function deleteFunction() {
+  const id = document.getElementById('func-id').value;
+  data.functions.forEach(f => {
+    if (f.reportsTo === id) f.reportsTo = '';
+    if (f.dottedTo === id) f.dottedTo = '';
+  });
+  data.functions = data.functions.filter(f=>f.id!==id);
+  save(); renderLists();
+  closePanel('edit-function');
+}
+
+function closePanel(panelId) {
+  document.getElementById(panelId).classList.remove('open');
+}
+
+// ============ RENDU DU GRAPHIQUE ============
+let transform = { x: 0, y: 0, scale: 1 };
+
+const NODE_W = 220;
+const NODE_H = 100;
+const H_GAP = 40;
+const V_GAP = 60;
+
+function renderChart() {
+  const svg = document.getElementById('org-svg');
+  const container = document.getElementById('chart-container');
+  const rect = container.getBoundingClientRect();
+
+  const roots = [];
+  const nodeMap = {};
+  data.functions.forEach(f => {
+    nodeMap[f.id] = { ...f, children: [], x: 0, y: 0 };
+  });
+  data.functions.forEach(f => {
+    if (f.reportsTo && nodeMap[f.reportsTo]) {
+      nodeMap[f.reportsTo].children.push(nodeMap[f.id]);
+    } else {
+      roots.push(nodeMap[f.id]);
+    }
+  });
+
+  let nextX = 0;
+  function layoutNode(node, depth) {
+    node.y = depth * (NODE_H + V_GAP);
+    if (node.children.length === 0) {
+      node.x = nextX;
+      nextX += NODE_W + H_GAP;
+    } else {
+      node.children.forEach(c => layoutNode(c, depth + 1));
+      const first = node.children[0].x;
+      const last = node.children[node.children.length - 1].x;
+      node.x = (first + last) / 2;
+    }
+  }
+  roots.forEach(r => layoutNode(r, 0));
+
+  const allNodes = Object.values(nodeMap);
+
+  if (allNodes.length === 0) {
+    const msg = isAdmin()
+      ? "Ajoutez des pôles, des personnes et des fonctions pour construire l'organigramme"
+      : "L'organigramme est en cours de construction";
+    svg.innerHTML = `<text x="${rect.width/2}" y="${rect.height/2}" text-anchor="middle" fill="#b2bec3" font-size="16">${msg}</text>`;
+    return;
+  }
+
+  let svgContent = '';
+
+  svgContent += `<defs>
+    <clipPath id="avatar-clip"><circle cx="16" cy="16" r="16"/></clipPath>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+  </defs>`;
+
+  svgContent += `<g id="chart-group" transform="translate(${transform.x},${transform.y}) scale(${transform.scale})">`;
+
+  allNodes.forEach(node => {
+    if (node.reportsTo && nodeMap[node.reportsTo]) {
+      const parent = nodeMap[node.reportsTo];
+      const x1 = parent.x + NODE_W/2;
+      const y1 = parent.y + NODE_H;
+      const x2 = node.x + NODE_W/2;
+      const y2 = node.y;
+      const midY = (y1 + y2) / 2;
+      svgContent += `<path class="link-solid" d="M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}"/>`;
+    }
+  });
+
+  allNodes.forEach(node => {
+    if (node.dottedTo && nodeMap[node.dottedTo]) {
+      const target = nodeMap[node.dottedTo];
+      const x1 = node.x + NODE_W/2;
+      const y1 = node.y + NODE_H/2;
+      const x2 = target.x + NODE_W/2;
+      const y2 = target.y + NODE_H/2;
+      svgContent += `<path class="link-dotted" d="M${x1},${y1} L${x2},${y2}"/>`;
+    }
+  });
+
+  allNodes.forEach(node => {
+    const bl = data.businessLines.find(b=>b.id===node.businessLineId);
+    const color = bl ? bl.color : '#b2bec3';
+    const people = node.peopleIds.map(pid => data.people.find(p=>p.id===pid)).filter(Boolean);
+
+    const clickAttr = isAdmin() ? ` onclick="editFunction('${node.id}')"` : '';
+    svgContent += `<g class="org-node" transform="translate(${node.x},${node.y})"${clickAttr}>`;
+    svgContent += `<rect class="node-bg" x="0" y="0" width="${NODE_W}" height="${NODE_H}" filter="url(#shadow)"/>`;
+    svgContent += `<rect class="node-stripe" x="0" y="0" width="${NODE_W}" height="6" fill="${color}"/>`;
+    svgContent += `<text class="node-function" x="${NODE_W/2}" y="26" text-anchor="middle">${esc(node.name)}</text>`;
+
+    if (people.length === 1) {
+      const p = people[0];
+      if (p.photo) {
+        svgContent += `<image href="${esc(p.photo)}" x="14" y="38" width="32" height="32" clip-path="url(#avatar-clip)" preserveAspectRatio="xMidYMid slice"/>`;
+        svgContent += `<circle cx="30" cy="54" r="16" fill="none" stroke="${color}" stroke-width="1.5"/>`;
+      } else {
+        svgContent += `<circle cx="30" cy="54" r="16" fill="${color}20" stroke="${color}" stroke-width="1.5"/>`;
+        svgContent += `<text x="30" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="${color}">${initials(p.name)}</text>`;
+      }
+      svgContent += `<text class="node-name" x="54" y="50">${esc(truncate(p.name, 18))}</text>`;
+      svgContent += `<text class="node-title" x="54" y="64">${esc(truncate(p.title, 22))}</text>`;
+    } else if (people.length > 1) {
+      const startX = NODE_W/2 - (people.length * 18);
+      people.forEach((p, i) => {
+        const cx = startX + i * 36 + 16;
+        if (p.photo) {
+          svgContent += `<image href="${esc(p.photo)}" x="${cx-12}" y="36" width="24" height="24" clip-path="url(#avatar-clip)" preserveAspectRatio="xMidYMid slice"/>`;
+          svgContent += `<circle cx="${cx}" cy="48" r="12" fill="none" stroke="${color}" stroke-width="1"/>`;
+        } else {
+          svgContent += `<circle cx="${cx}" cy="48" r="12" fill="${color}20" stroke="${color}" stroke-width="1"/>`;
+          svgContent += `<text x="${cx}" y="52" text-anchor="middle" font-size="9" font-weight="700" fill="${color}">${initials(p.name)}</text>`;
+        }
+      });
+      const names = people.map(p=>p.name.split(' ')[0]).join(', ');
+      svgContent += `<text class="node-name" x="${NODE_W/2}" y="78" text-anchor="middle" font-size="10">${esc(truncate(names, 30))}</text>`;
+    } else {
+      svgContent += `<text x="${NODE_W/2}" y="58" text-anchor="middle" font-size="11" fill="#b2bec3" font-style="italic">Non assignée</text>`;
+    }
+
+    if (bl) {
+      svgContent += `<text x="${NODE_W/2}" y="${NODE_H - 6}" text-anchor="middle" font-size="9" fill="${color}" font-weight="600">${esc(bl.name).toUpperCase()}</text>`;
+    }
+
+    svgContent += `</g>`;
+  });
+
+  svgContent += '</g>';
+  svg.innerHTML = svgContent;
+
+  if (!window._hasRendered) {
+    window._hasRendered = true;
+    setTimeout(fitToScreen, 100);
+  }
+}
+
+function fitToScreen() {
+  const container = document.getElementById('chart-container');
+  const rect = container.getBoundingClientRect();
+
+  const nodeMap = {};
+  data.functions.forEach(f => { nodeMap[f.id] = { ...f, children: [], x: 0, y: 0 }; });
+  const roots = [];
+  data.functions.forEach(f => {
+    if (f.reportsTo && nodeMap[f.reportsTo]) {
+      nodeMap[f.reportsTo].children.push(nodeMap[f.id]);
+    } else {
+      roots.push(nodeMap[f.id]);
+    }
+  });
+  let nextX = 0;
+  function layoutNode(node, depth) {
+    node.y = depth * (NODE_H + V_GAP);
+    if (node.children.length === 0) { node.x = nextX; nextX += NODE_W + H_GAP; }
+    else {
+      node.children.forEach(c => layoutNode(c, depth + 1));
+      node.x = (node.children[0].x + node.children[node.children.length-1].x) / 2;
+    }
+  }
+  roots.forEach(r => layoutNode(r, 0));
+
+  const nodes = Object.values(nodeMap);
+  if (!nodes.length) return;
+
+  const minX = Math.min(...nodes.map(n=>n.x));
+  const maxX = Math.max(...nodes.map(n=>n.x)) + NODE_W;
+  const minY = Math.min(...nodes.map(n=>n.y));
+  const maxY = Math.max(...nodes.map(n=>n.y)) + NODE_H;
+
+  const chartW = maxX - minX;
+  const chartH = maxY - minY;
+  const pad = 60;
+
+  const scaleX = (rect.width - pad*2) / chartW;
+  const scaleY = (rect.height - pad*2) / chartH;
+  transform.scale = Math.min(scaleX, scaleY, 1.2);
+  transform.x = (rect.width - chartW * transform.scale) / 2 - minX * transform.scale;
+  transform.y = (rect.height - chartH * transform.scale) / 2 - minY * transform.scale;
+
+  updateTransform();
+}
+
+function updateTransform() {
+  const g = document.getElementById('chart-group');
+  if (g) g.setAttribute('transform', `translate(${transform.x},${transform.y}) scale(${transform.scale})`);
+}
+
+function zoomIn() { transform.scale = Math.min(transform.scale * 1.2, 3); updateTransform(); }
+function zoomOut() { transform.scale = Math.max(transform.scale / 1.2, 0.2); updateTransform(); }
+
+// Pan & zoom
+(function() {
+  const container = document.getElementById('chart-container');
+  let dragging = false, startX, startY, startTx, startTy;
+
+  container.addEventListener('mousedown', e => {
+    if (e.target.closest('.org-node')) return;
+    dragging = true;
+    startX = e.clientX; startY = e.clientY;
+    startTx = transform.x; startTy = transform.y;
+    container.classList.add('grabbing');
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    transform.x = startTx + (e.clientX - startX);
+    transform.y = startTy + (e.clientY - startY);
+    updateTransform();
+  });
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+    container.classList.remove('grabbing');
+  });
+  container.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.92 : 1.08;
+    const rect = container.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const newScale = Math.min(Math.max(transform.scale * delta, 0.15), 3);
+    transform.x = mx - (mx - transform.x) * (newScale / transform.scale);
+    transform.y = my - (my - transform.y) * (newScale / transform.scale);
+    transform.scale = newScale;
+    updateTransform();
+  }, { passive: false });
+})();
+
+// ============ IMPORT / EXPORT ============
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'hubcycle-orgchart.json';
+  a.click();
+}
+
+function showImportModal() {
+  if (!isAdmin()) return;
+  document.getElementById('import-modal').classList.add('open');
+  document.getElementById('import-json').value = '';
+}
+
+function closeModal() {
+  document.getElementById('import-modal').classList.remove('open');
+}
+
+function importJSON() {
+  if (!isAdmin()) return;
+  try {
+    const parsed = JSON.parse(document.getElementById('import-json').value);
+    if (parsed.businessLines && parsed.people && parsed.functions) {
+      data = normalizeData(parsed);
+      save();
+      renderLists();
+      closeModal();
+      setTimeout(fitToScreen, 100);
+    } else {
+      alert('Format invalide : le JSON doit contenir businessLines, people et functions.');
+    }
+  } catch(e) {
+    alert('JSON invalide : ' + e.message);
+  }
+}
+
+function exportSVG() {
+  const svg = document.getElementById('org-svg');
+  const clone = svg.cloneNode(true);
+  const container = document.getElementById('chart-container');
+  const rect = container.getBoundingClientRect();
+  clone.setAttribute('width', rect.width);
+  clone.setAttribute('height', rect.height);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+  const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  styleEl.textContent = `
+    .node-bg { fill: white; stroke: #ddd; stroke-width: 1.5; }
+    .node-function { font-family: -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #2d3436; }
+    .node-name { font-family: -apple-system, sans-serif; font-size: 12px; fill: #636e72; }
+    .node-title { font-family: -apple-system, sans-serif; font-size: 10px; fill: #b2bec3; }
+    .link-solid { fill: none; stroke: #b2bec3; stroke-width: 1.5; }
+    .link-dotted { fill: none; stroke: #b2bec3; stroke-width: 1.5; stroke-dasharray: 6 4; }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  `;
+  clone.insertBefore(styleEl, clone.firstChild);
+
+  const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'hubcycle-orgchart.svg';
+  a.click();
+}
+
+// ============ UTILITAIRES ============
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function initials(name) {
+  return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+}
+
+function truncate(str, max) {
+  if (!str) return '';
+  return str.length > max ? str.slice(0, max-1) + '...' : str;
+}
+
+// ============ DÉMARRAGE ============
+init();
+</script>
+</body>
+</html>
