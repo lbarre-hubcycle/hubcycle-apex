@@ -361,6 +361,40 @@ body.member .org-node { cursor: default; }
   margin: 20px 0 10px;
 }
 
+/* Légende des zones */
+.area-legend {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(2px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  font-size: 12px;
+  max-width: 240px;
+}
+.area-legend h4 {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.area-legend .legend-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+}
+.area-legend .legend-chip {
+  width: 11px; height: 11px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.area-legend .legend-count { color: var(--text-muted); font-size: 11px; margin-left: auto; }
+
 /* Table des accès */
 .access-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .access-table th {
@@ -486,6 +520,7 @@ body.member .org-node { cursor: default; }
   <div class="sidebar">
     <div class="sidebar-tabs">
       <button class="sidebar-tab active" data-tab="business-lines">Pôles</button>
+      <button class="sidebar-tab" data-tab="areas">Zones</button>
       <button class="sidebar-tab" data-tab="people">Personnes</button>
       <button class="sidebar-tab" data-tab="functions">Fonctions</button>
       <button class="sidebar-tab" data-tab="access">Accès</button>
@@ -495,6 +530,15 @@ body.member .org-node { cursor: default; }
       <div class="tab-panel active" id="tab-business-lines">
         <button class="add-btn" onclick="editBusinessLine()">+ Ajouter un pôle</button>
         <ul class="item-list" id="bl-list"></ul>
+      </div>
+
+      <div class="tab-panel" id="tab-areas" style="display:none;">
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
+          Les zones regroupent plusieurs pôles (ex. Operations, Categories). Elles
+          apparaissent dans la légende du graphique et sur les cartes.
+        </p>
+        <button class="add-btn" onclick="editArea()">+ Ajouter une zone</button>
+        <ul class="item-list" id="area-list"></ul>
       </div>
 
       <div class="tab-panel" id="tab-people" style="display:none;">
@@ -546,6 +590,32 @@ body.member .org-node { cursor: default; }
           <div class="btn-row">
             <button class="btn btn-primary btn-block" onclick="saveBusinessLine()">Enregistrer</button>
             <button class="btn btn-danger btn-sm" id="bl-delete-btn" style="display:none;" onclick="deleteBusinessLine()">Supprimer</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="edit-panel" id="edit-area">
+        <div class="edit-panel-header">
+          <button onclick="closePanel('edit-area')">&larr;</button>
+          <h3 id="edit-area-title">Ajouter une zone</h3>
+        </div>
+        <div class="edit-panel-body">
+          <input type="hidden" id="area-id">
+          <div class="form-group">
+            <label>Nom</label>
+            <input type="text" id="area-name" placeholder="ex. Operations">
+          </div>
+          <div class="form-group">
+            <label>Couleur</label>
+            <input type="color" id="area-color" value="#e92fd0" style="height:40px;padding:4px;">
+          </div>
+          <div class="section-title">Pôles inclus</div>
+          <div class="form-group">
+            <div class="checkbox-group" id="area-bl-checkboxes"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-block" onclick="saveArea()">Enregistrer</button>
+            <button class="btn btn-danger btn-sm" id="area-delete-btn" style="display:none;" onclick="deleteArea()">Supprimer</button>
           </div>
         </div>
       </div>
@@ -617,6 +687,18 @@ body.member .org-node { cursor: default; }
             <div class="checkbox-group" id="func-people-checkboxes"></div>
           </div>
 
+          <div class="section-title">Position dans le graphique</div>
+          <div style="display:flex;gap:10px;">
+            <div class="form-group" style="flex:1;">
+              <label>Rang (ligne)</label>
+              <input type="number" id="func-rank" min="1" max="20" placeholder="auto">
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>Ordre (gauche → droite)</label>
+              <input type="number" id="func-sortorder" min="0" max="999" placeholder="auto">
+            </div>
+          </div>
+
           <div class="btn-row">
             <button class="btn btn-primary btn-block" onclick="saveFunction()">Enregistrer</button>
             <button class="btn btn-danger btn-sm" id="func-delete-btn" style="display:none;" onclick="deleteFunction()">Supprimer</button>
@@ -632,6 +714,7 @@ body.member .org-node { cursor: default; }
     <div class="chart-container" id="chart-container">
       <svg id="org-svg"></svg>
     </div>
+    <div class="area-legend" id="area-legend" style="display:none;"></div>
     <div class="zoom-controls">
       <button onclick="zoomIn()" title="Zoom avant">+</button>
       <button onclick="zoomOut()" title="Zoom arrière">&minus;</button>
@@ -663,7 +746,7 @@ const POLL_INTERVAL_MS = 10000;
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ============ ÉTAT ============
-let data = { businessLines: [], people: [], functions: [] };
+let data = { businessLines: [], areas: [], people: [], functions: [] };
 let role = null;              // 'admin' | 'member'
 let currentUser = null;       // session.user
 let lastUpdatedAt = null;     // horodatage de la dernière version chargée/enregistrée
@@ -782,9 +865,15 @@ function setSyncStatus(text, isError) {
 function normalizeData(d) {
   return {
     businessLines: Array.isArray(d && d.businessLines) ? d.businessLines : [],
+    areas: Array.isArray(d && d.areas) ? d.areas : [],
     people: Array.isArray(d && d.people) ? d.people : [],
     functions: Array.isArray(d && d.functions) ? d.functions : []
   };
+}
+
+/** Zone (regroupement de pôles) à laquelle appartient un pôle. */
+function areaOf(businessLineId) {
+  return (data.areas || []).find(a => (a.businessLineIds || []).includes(businessLineId));
 }
 
 async function loadRemote() {
@@ -930,8 +1019,69 @@ document.querySelectorAll('.sidebar-tab').forEach(tab => {
 function renderLists() {
   if (!isAdmin()) return;
   renderBLList();
+  renderAreaList();
   renderPeopleList();
   renderFuncList();
+}
+
+function renderAreaList() {
+  const ul = document.getElementById('area-list');
+  ul.innerHTML = (data.areas || []).map(a => `
+    <li onclick="editArea('${a.id}')">
+      <div class="item-info">
+        <div class="item-color" style="background:${a.color}"></div>
+        <div>
+          <div class="item-name">${esc(a.name)}</div>
+          <div class="item-sub">${(a.businessLineIds || []).map(id => {
+            const bl = data.businessLines.find(b => b.id === id);
+            return bl ? esc(bl.name) : '';
+          }).filter(Boolean).join(', ') || 'Aucun pôle'}</div>
+        </div>
+      </div>
+    </li>
+  `).join('');
+}
+
+// ============ ÉDITION ZONE ============
+function editArea(id) {
+  if (!isAdmin()) return;
+  const panel = document.getElementById('edit-area');
+  const isNew = !id;
+  const area = isNew ? null : (data.areas || []).find(a => a.id === id);
+  document.getElementById('edit-area-title').textContent = isNew ? 'Ajouter une zone' : 'Modifier la zone';
+  document.getElementById('area-id').value = id || '';
+  document.getElementById('area-name').value = area ? area.name : '';
+  document.getElementById('area-color').value = area ? area.color : '#e92fd0';
+  const cbContainer = document.getElementById('area-bl-checkboxes');
+  cbContainer.innerHTML = data.businessLines.map(bl => `
+    <label><input type="checkbox" value="${bl.id}" ${area && (area.businessLineIds || []).includes(bl.id) ? 'checked' : ''}> ${esc(bl.name)}</label>
+  `).join('') || '<p style="font-size:12px;color:var(--text-muted);">Créez d\'abord des pôles.</p>';
+  document.getElementById('area-delete-btn').style.display = isNew ? 'none' : '';
+  panel.classList.add('open');
+}
+
+function saveArea() {
+  const id = document.getElementById('area-id').value;
+  const name = document.getElementById('area-name').value.trim();
+  if (!name) return;
+  const color = document.getElementById('area-color').value;
+  const businessLineIds = Array.from(document.querySelectorAll('#area-bl-checkboxes input:checked')).map(cb => cb.value);
+  if (!Array.isArray(data.areas)) data.areas = [];
+  if (id) {
+    const area = data.areas.find(a => a.id === id);
+    area.name = name; area.color = color; area.businessLineIds = businessLineIds;
+  } else {
+    data.areas.push({ id: uid(), name, color, businessLineIds });
+  }
+  save(); renderLists();
+  closePanel('edit-area');
+}
+
+function deleteArea() {
+  const id = document.getElementById('area-id').value;
+  data.areas = (data.areas || []).filter(a => a.id !== id);
+  save(); renderLists();
+  closePanel('edit-area');
 }
 
 function renderBLList() {
@@ -1109,6 +1259,9 @@ function editFunction(id) {
     <label><input type="checkbox" value="${p.id}" ${fn && fn.peopleIds.includes(p.id)?'checked':''}> ${esc(p.name)} <span style="color:var(--text-muted);font-size:11px;">${esc(p.title)}</span></label>
   `).join('');
 
+  document.getElementById('func-rank').value = fn && fn.rank != null ? fn.rank : '';
+  document.getElementById('func-sortorder').value = fn && fn.sortOrder != null ? fn.sortOrder : '';
+
   document.getElementById('func-delete-btn').style.display = isNew ? 'none' : '';
   panel.classList.add('open');
 }
@@ -1121,12 +1274,19 @@ function saveFunction() {
   const reportsTo = document.getElementById('func-reports-to').value;
   const dottedTo = document.getElementById('func-dotted-to').value;
   const peopleIds = Array.from(document.querySelectorAll('#func-people-checkboxes input:checked')).map(cb=>cb.value);
+  const rankVal = document.getElementById('func-rank').value.trim();
+  const sortVal = document.getElementById('func-sortorder').value.trim();
   if (id) {
     const fn = data.functions.find(f=>f.id===id);
     fn.name = name; fn.businessLineId = businessLineId; fn.reportsTo = reportsTo;
     fn.dottedTo = dottedTo; fn.peopleIds = peopleIds;
+    if (rankVal !== '') fn.rank = Number(rankVal); else delete fn.rank;
+    if (sortVal !== '') fn.sortOrder = Number(sortVal); else delete fn.sortOrder;
   } else {
-    data.functions.push({ id: uid(), name, businessLineId, reportsTo, dottedTo, peopleIds });
+    const fn = { id: uid(), name, businessLineId, reportsTo, dottedTo, peopleIds };
+    if (rankVal !== '') fn.rank = Number(rankVal);
+    if (sortVal !== '') fn.sortOrder = Number(sortVal);
+    data.functions.push(fn);
   }
   save(); renderLists();
   closePanel('edit-function');
@@ -1155,17 +1315,21 @@ const NODE_H = 100;
 const H_GAP = 40;
 const V_GAP = 60;
 
-function renderChart() {
-  const svg = document.getElementById('org-svg');
-  const container = document.getElementById('chart-container');
-  const rect = container.getBoundingClientRect();
-
-  const roots = [];
+/**
+ * Calcule la position (x, y) de chaque fonction.
+ * - x : disposition en arbre (enfants sous leur responsable), les enfants
+ *   étant ordonnés par sortOrder (puis par ordre de saisie).
+ * - y : ligne = champ "rank" si renseigné, sinon profondeur hiérarchique + 1.
+ */
+function computeLayout() {
   const nodeMap = {};
   data.functions.forEach(f => {
     nodeMap[f.id] = { ...f, children: [], x: 0, y: 0 };
   });
-  data.functions.forEach(f => {
+  const roots = [];
+  const bySort = (a, b) =>
+    ((a.sortOrder != null ? a.sortOrder : 9999) - (b.sortOrder != null ? b.sortOrder : 9999));
+  data.functions.slice().sort(bySort).forEach(f => {
     if (f.reportsTo && nodeMap[f.reportsTo]) {
       nodeMap[f.reportsTo].children.push(nodeMap[f.id]);
     } else {
@@ -1173,21 +1337,53 @@ function renderChart() {
     }
   });
 
+  function markDepth(node, d) {
+    node._depth = d;
+    node.children.forEach(c => markDepth(c, d + 1));
+  }
+  roots.forEach(r => markDepth(r, 0));
+
   let nextX = 0;
-  function layoutNode(node, depth) {
-    node.y = depth * (NODE_H + V_GAP);
+  function layoutNode(node) {
+    const rank = Number(node.rank) >= 1 ? Number(node.rank) : node._depth + 1;
+    node.y = (rank - 1) * (NODE_H + V_GAP);
     if (node.children.length === 0) {
       node.x = nextX;
       nextX += NODE_W + H_GAP;
     } else {
-      node.children.forEach(c => layoutNode(c, depth + 1));
+      node.children.forEach(layoutNode);
       const first = node.children[0].x;
       const last = node.children[node.children.length - 1].x;
       node.x = (first + last) / 2;
     }
   }
-  roots.forEach(r => layoutNode(r, 0));
+  roots.forEach(layoutNode);
+  return nodeMap;
+}
 
+function renderLegend() {
+  const el = document.getElementById('area-legend');
+  const areas = data.areas || [];
+  if (!areas.length) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.innerHTML = '<h4>Zones</h4>' + areas.map(a => {
+    const count = data.functions.filter(f => areaOf(f.businessLineId) === a).length;
+    return `<div class="legend-row">
+      <span class="legend-chip" style="background:${a.color}"></span>
+      <span>${esc(a.name)}</span>
+      <span class="legend-count">${count}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderChart() {
+  const svg = document.getElementById('org-svg');
+  const container = document.getElementById('chart-container');
+  const rect = container.getBoundingClientRect();
+
+  renderLegend();
+
+  const nodeMap = computeLayout();
   const allNodes = Object.values(nodeMap);
 
   if (allNodes.length === 0) {
@@ -1212,12 +1408,24 @@ function renderChart() {
   allNodes.forEach(node => {
     if (node.reportsTo && nodeMap[node.reportsTo]) {
       const parent = nodeMap[node.reportsTo];
-      const x1 = parent.x + NODE_W/2;
-      const y1 = parent.y + NODE_H;
-      const x2 = node.x + NODE_W/2;
-      const y2 = node.y;
-      const midY = (y1 + y2) / 2;
-      svgContent += `<path class="link-solid" d="M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}"/>`;
+      if (node.y > parent.y) {
+        const x1 = parent.x + NODE_W/2;
+        const y1 = parent.y + NODE_H;
+        const x2 = node.x + NODE_W/2;
+        const y2 = node.y;
+        const midY = (y1 + y2) / 2;
+        svgContent += `<path class="link-solid" d="M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}"/>`;
+      } else {
+        // Même ligne (ou au-dessus) : lien latéral entre les bords les plus proches
+        const leftNode = parent.x <= node.x ? parent : node;
+        const rightNode = parent.x <= node.x ? node : parent;
+        const x1 = leftNode.x + NODE_W;
+        const x2 = rightNode.x;
+        const y1 = leftNode.y + NODE_H/2;
+        const y2 = rightNode.y + NODE_H/2;
+        const midX = (x1 + x2) / 2;
+        svgContent += `<path class="link-solid" d="M${x1},${y1} C${midX},${y1} ${midX},${y2} ${x2},${y2}"/>`;
+      }
     }
   });
 
@@ -1235,12 +1443,16 @@ function renderChart() {
   allNodes.forEach(node => {
     const bl = data.businessLines.find(b=>b.id===node.businessLineId);
     const color = bl ? bl.color : '#b2bec3';
+    const area = areaOf(node.businessLineId);
     const people = node.peopleIds.map(pid => data.people.find(p=>p.id===pid)).filter(Boolean);
 
     const clickAttr = isAdmin() ? ` onclick="editFunction('${node.id}')"` : '';
     svgContent += `<g class="org-node" transform="translate(${node.x},${node.y})"${clickAttr}>`;
     svgContent += `<rect class="node-bg" x="0" y="0" width="${NODE_W}" height="${NODE_H}" filter="url(#shadow)"/>`;
     svgContent += `<rect class="node-stripe" x="0" y="0" width="${NODE_W}" height="6" fill="${color}"/>`;
+    if (area) {
+      svgContent += `<rect x="0" y="12" width="5" height="${NODE_H - 24}" rx="2" fill="${area.color}"/>`;
+    }
     svgContent += `<text class="node-function" x="${NODE_W/2}" y="26" text-anchor="middle">${esc(node.name)}</text>`;
 
     if (people.length === 1) {
@@ -1273,7 +1485,8 @@ function renderChart() {
     }
 
     if (bl) {
-      svgContent += `<text x="${NODE_W/2}" y="${NODE_H - 6}" text-anchor="middle" font-size="9" fill="${color}" font-weight="600">${esc(bl.name).toUpperCase()}</text>`;
+      const areaLabel = area ? `<tspan fill="${area.color}"> · ${esc(area.name).toUpperCase()}</tspan>` : '';
+      svgContent += `<text x="${NODE_W/2}" y="${NODE_H - 6}" text-anchor="middle" font-size="9" font-weight="600"><tspan fill="${color}">${esc(bl.name).toUpperCase()}</tspan>${areaLabel}</text>`;
     }
 
     svgContent += `</g>`;
@@ -1292,28 +1505,7 @@ function fitToScreen() {
   const container = document.getElementById('chart-container');
   const rect = container.getBoundingClientRect();
 
-  const nodeMap = {};
-  data.functions.forEach(f => { nodeMap[f.id] = { ...f, children: [], x: 0, y: 0 }; });
-  const roots = [];
-  data.functions.forEach(f => {
-    if (f.reportsTo && nodeMap[f.reportsTo]) {
-      nodeMap[f.reportsTo].children.push(nodeMap[f.id]);
-    } else {
-      roots.push(nodeMap[f.id]);
-    }
-  });
-  let nextX = 0;
-  function layoutNode(node, depth) {
-    node.y = depth * (NODE_H + V_GAP);
-    if (node.children.length === 0) { node.x = nextX; nextX += NODE_W + H_GAP; }
-    else {
-      node.children.forEach(c => layoutNode(c, depth + 1));
-      node.x = (node.children[0].x + node.children[node.children.length-1].x) / 2;
-    }
-  }
-  roots.forEach(r => layoutNode(r, 0));
-
-  const nodes = Object.values(nodeMap);
+  const nodes = Object.values(computeLayout());
   if (!nodes.length) return;
 
   const minX = Math.min(...nodes.map(n=>n.x));
