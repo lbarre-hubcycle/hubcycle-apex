@@ -742,6 +742,14 @@ body.member .org-node { cursor: default; }
 const SUPABASE_URL = "https://emhjlmzehzxxfelvoouc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_nr03IPv6U9syUh_BAOwkGw_U9MucSGW";
 const POLL_INTERVAL_MS = 10000;
+// Domaine de l'entreprise : ces adresses peuvent se connecter en lecture seule
+// sans être ajoutées à la main ; les autres domaines doivent être dans la
+// liste « Accès » (et la base refuse de toute façon de leur montrer les données).
+const COMPANY_DOMAIN = "hubcycled.com";
+
+function isCompanyEmail(email) {
+  return (email || "").toLowerCase().endsWith("@" + COMPANY_DOMAIN);
+}
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -770,6 +778,11 @@ async function sendMagicLink() {
   const msg = document.getElementById('login-msg');
   if (!email || !email.includes('@')) {
     msg.textContent = "Entrez une adresse email valide.";
+    msg.className = 'auth-msg err';
+    return;
+  }
+  if (!isCompanyEmail(email)) {
+    msg.textContent = "Accès réservé aux adresses @" + COMPANY_DOMAIN + ".";
     msg.className = 'auth-msg err';
     return;
   }
@@ -824,14 +837,20 @@ async function enterApp(session) {
     .maybeSingle();
 
   if (error || !me) {
-    document.getElementById('denied-text').textContent =
-      "L'adresse " + currentUser.email + " n'est pas dans la liste des utilisateurs autorisés. " +
-      "Demandez à un administrateur de vous ajouter, puis reconnectez-vous.";
-    show('auth-denied');
-    return;
+    if (isCompanyEmail(currentUser.email)) {
+      // Adresse de l'entreprise : accès lecture seule automatique
+      role = 'member';
+    } else {
+      document.getElementById('denied-text').textContent =
+        "L'adresse " + currentUser.email + " n'est pas autorisée. " +
+        "L'accès est réservé aux adresses @" + COMPANY_DOMAIN + " et aux invités " +
+        "ajoutés par un administrateur.";
+      show('auth-denied');
+      return;
+    }
+  } else {
+    role = me.role;
   }
-
-  role = me.role;
   document.getElementById('user-email').textContent = currentUser.email;
   const badge = document.getElementById('role-badge');
   badge.textContent = isAdmin() ? 'Admin' : 'Membre';
