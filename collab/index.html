@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -498,7 +498,7 @@ body.member .org-node { cursor: default; }
   <div class="auth-card">
     <div class="auth-logo">H</div>
     <h1>Hubcycle Org Chart</h1>
-    <p class="subtitle">Chargement<span class="loading-dot">…</span></p>
+    <p class="subtitle">Loading<span class="loading-dot">…</span></p>
   </div>
 </div>
 
@@ -506,15 +506,15 @@ body.member .org-node { cursor: default; }
   <div class="auth-card">
     <div class="auth-logo">H</div>
     <h1>Hubcycle Org Chart</h1>
-    <p class="subtitle">Connectez-vous avec votre compte Google professionnel @hubcycled.com.</p>
+    <p class="subtitle">Sign in with your @hubcycled.com Google account.</p>
     <button class="btn btn-block google-btn" onclick="loginWithGoogle()">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-      Se connecter avec Google
+      Sign in with Google
     </button>
     <div class="auth-msg" id="google-msg"></div>
-    <div class="auth-sep"><span>ou par email</span></div>
-    <input type="email" id="login-email" placeholder="prenom@hubcycled.com" autocomplete="email">
-    <button class="btn btn-secondary btn-block" id="login-btn" onclick="sendMagicLink()">Recevoir un lien de connexion</button>
+    <div class="auth-sep"><span>or by email</span></div>
+    <input type="email" id="login-email" placeholder="firstname@hubcycled.com" autocomplete="email">
+    <button class="btn btn-secondary btn-block" id="login-btn" onclick="sendMagicLink()">Email me a sign-in link</button>
     <div class="auth-msg" id="login-msg"></div>
   </div>
 </div>
@@ -522,9 +522,9 @@ body.member .org-node { cursor: default; }
 <div class="auth-screen" id="auth-denied">
   <div class="auth-card">
     <div class="auth-logo">H</div>
-    <h1>Accès non autorisé</h1>
-    <p class="subtitle" id="denied-text">Votre adresse email n'est pas dans la liste des utilisateurs autorisés. Demandez à un administrateur de vous ajouter, puis reconnectez-vous.</p>
-    <button class="btn btn-secondary btn-block" onclick="logout()">Changer de compte</button>
+    <h1>Access denied</h1>
+    <p class="subtitle" id="denied-text">Your email address is not on the authorized users list. Ask an administrator to add you, then sign in again.</p>
+    <button class="btn btn-secondary btn-block" onclick="logout()">Switch account</button>
   </div>
 </div>
 
@@ -536,71 +536,71 @@ body.member .org-node { cursor: default; }
     <button onclick="exportJSON()">Export JSON</button>
     <button class="admin-only" onclick="showImportModal()">Import JSON</button>
     <button onclick="exportSVG()">Export SVG</button>
-    <button onclick="fitToScreen()">Ajuster</button>
+    <button onclick="fitToScreen()">Fit</button>
     <span class="user-chip">
       <span id="user-email"></span>
       <span class="role-badge" id="role-badge"></span>
-      <button onclick="logout()" title="Se déconnecter">Quitter</button>
+      <button onclick="logout()" title="Sign out">Sign out</button>
     </span>
   </div>
 </div>
 
 <div class="readonly-banner" id="readonly-banner" style="display:none;">
-  👀 Mode lecture seule — l'organigramme se met à jour automatiquement. Contactez un administrateur pour toute modification.
+  👀 Read-only mode — the org chart updates automatically. Contact an administrator to make changes.
 </div>
 
 <div class="app-layout">
   <!-- Sidebar (admins uniquement) -->
   <div class="sidebar">
     <div class="sidebar-tabs">
-      <button class="sidebar-tab active" data-tab="business-lines">Pôles</button>
-      <button class="sidebar-tab" data-tab="areas">Zones</button>
-      <button class="sidebar-tab" data-tab="people">Personnes</button>
-      <button class="sidebar-tab" data-tab="functions">Fonctions</button>
-      <button class="sidebar-tab" data-tab="access">Accès</button>
+      <button class="sidebar-tab active" data-tab="business-lines">Business Lines</button>
+      <button class="sidebar-tab" data-tab="areas">Areas</button>
+      <button class="sidebar-tab" data-tab="people">People</button>
+      <button class="sidebar-tab" data-tab="functions">Functions</button>
+      <button class="sidebar-tab" data-tab="access">Access</button>
     </div>
     <div class="sidebar-content" style="position:relative;">
 
       <div class="tab-panel active" id="tab-business-lines">
-        <button class="add-btn" onclick="editBusinessLine()">+ Ajouter un pôle</button>
+        <button class="add-btn" onclick="editBusinessLine()">+ Add business line</button>
         <ul class="item-list" id="bl-list"></ul>
       </div>
 
       <div class="tab-panel" id="tab-areas" style="display:none;">
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
-          Les zones regroupent plusieurs pôles (ex. Operations, Categories). Elles
-          apparaissent dans la légende du graphique et sur les cartes.
+          Areas group several business lines (e.g. Operations, Categories). They
+          appear in the chart legend and on the cards.
         </p>
-        <button class="add-btn" onclick="editArea()">+ Ajouter une zone</button>
+        <button class="add-btn" onclick="editArea()">+ Add area</button>
         <ul class="item-list" id="area-list"></ul>
       </div>
 
       <div class="tab-panel" id="tab-people" style="display:none;">
-        <button class="add-btn" onclick="editPerson()">+ Ajouter une personne</button>
+        <button class="add-btn" onclick="editPerson()">+ Add person</button>
         <ul class="item-list" id="people-list"></ul>
       </div>
 
       <div class="tab-panel" id="tab-functions" style="display:none;">
-        <button class="add-btn" onclick="editFunction()">+ Ajouter une fonction</button>
+        <button class="add-btn" onclick="editFunction()">+ Add function</button>
         <ul class="item-list" id="func-list"></ul>
       </div>
 
       <div class="tab-panel" id="tab-access" style="display:none;">
         <div class="form-group">
-          <label>Ajouter un utilisateur</label>
-          <input type="email" id="new-user-email" placeholder="email@exemple.com">
+          <label>Add a user</label>
+          <input type="email" id="new-user-email" placeholder="email@example.com">
         </div>
         <div class="form-group">
-          <label>Rôle</label>
+          <label>Role</label>
           <select id="new-user-role">
-            <option value="member">Membre (lecture seule)</option>
-            <option value="admin">Administrateur (modification)</option>
+            <option value="member">Member (view only)</option>
+            <option value="admin">Administrator (can edit)</option>
           </select>
         </div>
-        <button class="btn btn-primary btn-block" onclick="addUser()">Ajouter</button>
-        <div class="section-title">Utilisateurs autorisés</div>
+        <button class="btn btn-primary btn-block" onclick="addUser()">Add</button>
+        <div class="section-title">Authorized users</div>
         <table class="access-table">
-          <thead><tr><th>Email</th><th>Rôle</th><th></th></tr></thead>
+          <thead><tr><th>Email</th><th>Role</th><th></th></tr></thead>
           <tbody id="users-tbody"></tbody>
         </table>
       </div>
@@ -609,21 +609,21 @@ body.member .org-node { cursor: default; }
       <div class="edit-panel" id="edit-bl">
         <div class="edit-panel-header">
           <button onclick="closePanel('edit-bl')">&larr;</button>
-          <h3 id="edit-bl-title">Ajouter un pôle</h3>
+          <h3 id="edit-bl-title">Add business line</h3>
         </div>
         <div class="edit-panel-body">
           <input type="hidden" id="bl-id">
           <div class="form-group">
-            <label>Nom</label>
-            <input type="text" id="bl-name" placeholder="ex. Ventes">
+            <label>Name</label>
+            <input type="text" id="bl-name" placeholder="e.g. Sales">
           </div>
           <div class="form-group">
-            <label>Couleur</label>
+            <label>Color</label>
             <input type="color" id="bl-color" value="#0984e3" style="height:40px;padding:4px;">
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary btn-block" onclick="saveBusinessLine()">Enregistrer</button>
-            <button class="btn btn-danger btn-sm" id="bl-delete-btn" style="display:none;" onclick="deleteBusinessLine()">Supprimer</button>
+            <button class="btn btn-primary btn-block" onclick="saveBusinessLine()">Save</button>
+            <button class="btn btn-danger btn-sm" id="bl-delete-btn" style="display:none;" onclick="deleteBusinessLine()">Delete</button>
           </div>
         </div>
       </div>
@@ -631,25 +631,25 @@ body.member .org-node { cursor: default; }
       <div class="edit-panel" id="edit-area">
         <div class="edit-panel-header">
           <button onclick="closePanel('edit-area')">&larr;</button>
-          <h3 id="edit-area-title">Ajouter une zone</h3>
+          <h3 id="edit-area-title">Add area</h3>
         </div>
         <div class="edit-panel-body">
           <input type="hidden" id="area-id">
           <div class="form-group">
-            <label>Nom</label>
-            <input type="text" id="area-name" placeholder="ex. Operations">
+            <label>Name</label>
+            <input type="text" id="area-name" placeholder="e.g. Operations">
           </div>
           <div class="form-group">
-            <label>Couleur</label>
+            <label>Color</label>
             <input type="color" id="area-color" value="#e92fd0" style="height:40px;padding:4px;">
           </div>
-          <div class="section-title">Pôles inclus</div>
+          <div class="section-title">Included business lines</div>
           <div class="form-group">
             <div class="checkbox-group" id="area-bl-checkboxes"></div>
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary btn-block" onclick="saveArea()">Enregistrer</button>
-            <button class="btn btn-danger btn-sm" id="area-delete-btn" style="display:none;" onclick="deleteArea()">Supprimer</button>
+            <button class="btn btn-primary btn-block" onclick="saveArea()">Save</button>
+            <button class="btn btn-danger btn-sm" id="area-delete-btn" style="display:none;" onclick="deleteArea()">Delete</button>
           </div>
         </div>
       </div>
@@ -657,31 +657,31 @@ body.member .org-node { cursor: default; }
       <div class="edit-panel" id="edit-person">
         <div class="edit-panel-header">
           <button onclick="closePanel('edit-person')">&larr;</button>
-          <h3 id="edit-person-title">Ajouter une personne</h3>
+          <h3 id="edit-person-title">Add person</h3>
         </div>
         <div class="edit-panel-body">
           <input type="hidden" id="person-id">
           <div class="form-group">
-            <label>Nom complet</label>
-            <input type="text" id="person-name" placeholder="ex. Jeanne Martin">
+            <label>Full name</label>
+            <input type="text" id="person-name" placeholder="e.g. Jane Smith">
           </div>
           <div class="form-group">
-            <label>Intitulé de poste</label>
-            <input type="text" id="person-title" placeholder="ex. Directrice des ventes">
+            <label>Job title</label>
+            <input type="text" id="person-title" placeholder="e.g. Head of Sales">
           </div>
           <div class="form-group">
             <label>Photo</label>
             <div class="photo-upload">
               <div class="photo-preview" id="person-photo-preview"><span>?</span></div>
               <div style="flex:1;">
-                <input type="text" id="person-photo" placeholder="URL d'image ou fichier">
+                <input type="text" id="person-photo" placeholder="Image URL or upload">
                 <input type="file" id="person-photo-file" accept="image/*" style="margin-top:6px;font-size:12px;" onchange="handlePhotoUpload(event)">
               </div>
             </div>
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary btn-block" onclick="savePerson()">Enregistrer</button>
-            <button class="btn btn-danger btn-sm" id="person-delete-btn" style="display:none;" onclick="deletePerson()">Supprimer</button>
+            <button class="btn btn-primary btn-block" onclick="savePerson()">Save</button>
+            <button class="btn btn-danger btn-sm" id="person-delete-btn" style="display:none;" onclick="deletePerson()">Delete</button>
           </div>
         </div>
       </div>
@@ -689,53 +689,53 @@ body.member .org-node { cursor: default; }
       <div class="edit-panel" id="edit-function">
         <div class="edit-panel-header">
           <button onclick="closePanel('edit-function')">&larr;</button>
-          <h3 id="edit-func-title">Ajouter une fonction</h3>
+          <h3 id="edit-func-title">Add function</h3>
         </div>
         <div class="edit-panel-body">
           <input type="hidden" id="func-id">
           <div class="form-group">
-            <label>Nom de la fonction</label>
-            <input type="text" id="func-name" placeholder="ex. Directeur commercial">
+            <label>Function name</label>
+            <input type="text" id="func-name" placeholder="e.g. Sales Director">
           </div>
           <div class="form-group">
-            <label>Pôle</label>
+            <label>Business line</label>
             <select id="func-bl"></select>
           </div>
 
-          <div class="section-title">Rattachement</div>
+          <div class="section-title">Reporting</div>
           <div class="form-group">
-            <label>Rattaché à (lien direct)</label>
+            <label>Reports to (solid line)</label>
             <select id="func-reports-to">
-              <option value="">-- Aucun (niveau racine) --</option>
+              <option value="">-- None (top level) --</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Lien pointillé vers</label>
+            <label>Dotted line to</label>
             <select id="func-dotted-to">
-              <option value="">-- Aucun --</option>
+              <option value="">-- None --</option>
             </select>
           </div>
 
-          <div class="section-title">Personnes assignées</div>
+          <div class="section-title">Assigned people</div>
           <div class="form-group">
             <div class="checkbox-group" id="func-people-checkboxes"></div>
           </div>
 
-          <div class="section-title">Position dans le graphique</div>
+          <div class="section-title">Chart position</div>
           <div style="display:flex;gap:10px;">
             <div class="form-group" style="flex:1;">
-              <label>Rang (ligne)</label>
+              <label>Row (rank)</label>
               <input type="number" id="func-rank" min="1" max="20" placeholder="auto">
             </div>
             <div class="form-group" style="flex:1;">
-              <label>Ordre (gauche → droite)</label>
+              <label>Order (left → right)</label>
               <input type="number" id="func-sortorder" min="0" max="999" placeholder="auto">
             </div>
           </div>
 
           <div class="btn-row">
-            <button class="btn btn-primary btn-block" onclick="saveFunction()">Enregistrer</button>
-            <button class="btn btn-danger btn-sm" id="func-delete-btn" style="display:none;" onclick="deleteFunction()">Supprimer</button>
+            <button class="btn btn-primary btn-block" onclick="saveFunction()">Save</button>
+            <button class="btn btn-danger btn-sm" id="func-delete-btn" style="display:none;" onclick="deleteFunction()">Delete</button>
           </div>
         </div>
       </div>
@@ -750,9 +750,9 @@ body.member .org-node { cursor: default; }
     </div>
     <div class="area-legend" id="area-legend" style="display:none;"></div>
     <div class="zoom-controls">
-      <button onclick="zoomIn()" title="Zoom avant">+</button>
-      <button onclick="zoomOut()" title="Zoom arrière">&minus;</button>
-      <button onclick="fitToScreen()" title="Ajuster">&#x26F6;</button>
+      <button onclick="zoomIn()" title="Zoom in">+</button>
+      <button onclick="zoomOut()" title="Zoom out">&minus;</button>
+      <button onclick="fitToScreen()" title="Fit">&#x26F6;</button>
     </div>
   </div>
 </div>
@@ -760,11 +760,11 @@ body.member .org-node { cursor: default; }
 <!-- Import Modal -->
 <div class="modal-overlay" id="import-modal">
   <div class="modal">
-    <h2>Importer des données JSON</h2>
-    <textarea id="import-json" placeholder="Collez votre JSON ici…"></textarea>
+    <h2>Import JSON data</h2>
+    <textarea id="import-json" placeholder="Paste your JSON here…"></textarea>
     <div class="btn-row" style="margin-top:12px;">
-      <button class="btn btn-primary" onclick="importJSON()">Importer</button>
-      <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="importJSON()">Import</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
     </div>
   </div>
 </div>
@@ -815,7 +815,7 @@ async function loginWithGoogle() {
     options: { redirectTo: window.location.origin + window.location.pathname }
   });
   if (error) {
-    msg.textContent = "Erreur : " + error.message;
+    msg.textContent = "Error: " + error.message;
     msg.className = 'auth-msg err';
   }
 }
@@ -824,12 +824,12 @@ async function sendMagicLink() {
   const email = document.getElementById('login-email').value.trim();
   const msg = document.getElementById('login-msg');
   if (!email || !email.includes('@')) {
-    msg.textContent = "Entrez une adresse email valide.";
+    msg.textContent = "Enter a valid email address.";
     msg.className = 'auth-msg err';
     return;
   }
   if (!isCompanyEmail(email)) {
-    msg.textContent = "Accès réservé aux adresses @" + COMPANY_DOMAIN + ".";
+    msg.textContent = "Access is restricted to @" + COMPANY_DOMAIN + " addresses.";
     msg.className = 'auth-msg err';
     return;
   }
@@ -840,10 +840,10 @@ async function sendMagicLink() {
   });
   document.getElementById('login-btn').disabled = false;
   if (error) {
-    msg.textContent = "Erreur : " + error.message;
+    msg.textContent = "Error: " + error.message;
     msg.className = 'auth-msg err';
   } else {
-    msg.textContent = "📬 C'est envoyé ! Ouvrez l'email et cliquez sur le lien de connexion.";
+    msg.textContent = "📬 Sent! Open the email and click the sign-in link.";
     msg.className = 'auth-msg ok';
   }
 }
@@ -889,9 +889,9 @@ async function enterApp(session) {
       role = 'member';
     } else {
       document.getElementById('denied-text').textContent =
-        "L'adresse " + currentUser.email + " n'est pas autorisée. " +
-        "L'accès est réservé aux adresses @" + COMPANY_DOMAIN + " et aux invités " +
-        "ajoutés par un administrateur.";
+        "The address " + currentUser.email + " is not authorized. " +
+        "Access is restricted to @" + COMPANY_DOMAIN + " addresses and to guests " +
+        "added by an administrator.";
       show('auth-denied');
       return;
     }
@@ -900,14 +900,14 @@ async function enterApp(session) {
   }
   document.getElementById('user-email').textContent = currentUser.email;
   const badge = document.getElementById('role-badge');
-  badge.textContent = isAdmin() ? 'Admin' : 'Membre';
+  badge.textContent = isAdmin() ? 'Admin' : 'Member';
   badge.className = 'role-badge' + (isAdmin() ? '' : ' member');
   document.body.classList.toggle('member', !isAdmin());
   document.getElementById('readonly-banner').style.display = isAdmin() ? 'none' : '';
 
   const loaded = await loadRemote();
   if (!loaded) {
-    setSyncStatus("Erreur de chargement", true);
+    setSyncStatus("Loading error", true);
     show(null);
     return;
   }
@@ -951,7 +951,7 @@ async function loadRemote() {
   if (error || !row) return false;
   data = normalizeData(row.data);
   lastUpdatedAt = row.updated_at;
-  setSyncStatus("À jour ✓");
+  setSyncStatus("Up to date ✓");
   return true;
 }
 
@@ -960,7 +960,7 @@ function save() {
   renderChart();
   if (!isAdmin()) return;
   pendingSave = true;
-  setSyncStatus("Modifications…");
+  setSyncStatus("Editing…");
   clearTimeout(saveTimer);
   saveTimer = setTimeout(pushRemote, 800);
 }
@@ -968,7 +968,7 @@ function save() {
 async function pushRemote() {
   if (!isAdmin() || saving) return;
   saving = true;
-  setSyncStatus("Enregistrement…");
+  setSyncStatus("Saving…");
   const { data: row, error } = await sb
     .from('orgcharts')
     .update({ data: data, updated_by: currentUser.email })
@@ -977,13 +977,13 @@ async function pushRemote() {
     .single();
   saving = false;
   if (error || !row) {
-    setSyncStatus("Échec d'enregistrement — réessai…", true);
+    setSyncStatus("Save failed — retrying…", true);
     clearTimeout(saveTimer);
     saveTimer = setTimeout(pushRemote, 3000);
   } else {
     lastUpdatedAt = row.updated_at;
     pendingSave = false;
-    setSyncStatus("Enregistré ✓");
+    setSyncStatus("Saved ✓");
   }
 }
 
@@ -1010,7 +1010,7 @@ async function pollRemote() {
     .select('data, updated_at')
     .eq('id', 1)
     .maybeSingle();
-  if (error || !row) { setSyncStatus("Hors ligne ?", true); return; }
+  if (error || !row) { setSyncStatus("Offline?", true); return; }
   if (row.updated_at !== lastUpdatedAt) {
     // Quelqu'un d'autre a publié une nouvelle version
     if (isAdmin() && anyPanelOpen()) return; // ne pas écraser une édition en cours
@@ -1018,9 +1018,9 @@ async function pollRemote() {
     lastUpdatedAt = row.updated_at;
     renderLists();
     renderChart();
-    setSyncStatus("Mis à jour ✓");
+    setSyncStatus("Updated ✓");
   } else {
-    setSyncStatus("À jour ✓");
+    setSyncStatus("Up to date ✓");
   }
 }
 
@@ -1031,17 +1031,17 @@ async function refreshUsers() {
     .select('email, role')
     .order('email');
   const tbody = document.getElementById('users-tbody');
-  if (error || !users) { tbody.innerHTML = '<tr><td colspan="3">Erreur de chargement</td></tr>'; return; }
+  if (error || !users) { tbody.innerHTML = '<tr><td colspan="3">Loading error</td></tr>'; return; }
   tbody.innerHTML = users.map(u => `
     <tr>
       <td>${esc(u.email)}</td>
       <td>
-        <select onchange="changeUserRole('${esc(u.email)}', this.value)" ${u.email === currentUser.email ? 'disabled title="Vous ne pouvez pas changer votre propre rôle"' : ''}>
-          <option value="member" ${u.role === 'member' ? 'selected' : ''}>Membre</option>
+        <select onchange="changeUserRole('${esc(u.email)}', this.value)" ${u.email === currentUser.email ? 'disabled title="You cannot change your own role"' : ''}>
+          <option value="member" ${u.role === 'member' ? 'selected' : ''}>Member</option>
           <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
         </select>
       </td>
-      <td>${u.email === currentUser.email ? '' : `<button class="del-user" title="Retirer l'accès" onclick="removeUser('${esc(u.email)}')">✕</button>`}</td>
+      <td>${u.email === currentUser.email ? '' : `<button class="del-user" title="Remove access" onclick="removeUser('${esc(u.email)}')">✕</button>`}</td>
     </tr>
   `).join('');
 }
@@ -1049,23 +1049,23 @@ async function refreshUsers() {
 async function addUser() {
   const email = document.getElementById('new-user-email').value.trim().toLowerCase();
   const newRole = document.getElementById('new-user-role').value;
-  if (!email || !email.includes('@')) { alert("Entrez une adresse email valide."); return; }
+  if (!email || !email.includes('@')) { alert("Enter a valid email address."); return; }
   const { error } = await sb.from('allowed_users').upsert({ email, role: newRole });
-  if (error) { alert("Erreur : " + error.message); return; }
+  if (error) { alert("Error: " + error.message); return; }
   document.getElementById('new-user-email').value = '';
   refreshUsers();
 }
 
 async function changeUserRole(email, newRole) {
   const { error } = await sb.from('allowed_users').update({ role: newRole }).ilike('email', email);
-  if (error) alert("Erreur : " + error.message);
+  if (error) alert("Error: " + error.message);
   refreshUsers();
 }
 
 async function removeUser(email) {
-  if (!confirm("Retirer l'accès de " + email + " ?")) { refreshUsers(); return; }
+  if (!confirm("Remove access for " + email + "?")) { refreshUsers(); return; }
   const { error } = await sb.from('allowed_users').delete().ilike('email', email);
-  if (error) alert("Erreur : " + error.message);
+  if (error) alert("Error: " + error.message);
   refreshUsers();
 }
 
@@ -1101,7 +1101,7 @@ function renderAreaList() {
           <div class="item-sub">${(a.businessLineIds || []).map(id => {
             const bl = data.businessLines.find(b => b.id === id);
             return bl ? esc(bl.name) : '';
-          }).filter(Boolean).join(', ') || 'Aucun pôle'}</div>
+          }).filter(Boolean).join(', ') || 'No business lines'}</div>
         </div>
       </div>
     </li>
@@ -1114,14 +1114,14 @@ function editArea(id) {
   const panel = document.getElementById('edit-area');
   const isNew = !id;
   const area = isNew ? null : (data.areas || []).find(a => a.id === id);
-  document.getElementById('edit-area-title').textContent = isNew ? 'Ajouter une zone' : 'Modifier la zone';
+  document.getElementById('edit-area-title').textContent = isNew ? 'Add area' : 'Edit area';
   document.getElementById('area-id').value = id || '';
   document.getElementById('area-name').value = area ? area.name : '';
   document.getElementById('area-color').value = area ? area.color : '#e92fd0';
   const cbContainer = document.getElementById('area-bl-checkboxes');
   cbContainer.innerHTML = data.businessLines.map(bl => `
     <label><input type="checkbox" value="${bl.id}" ${area && (area.businessLineIds || []).includes(bl.id) ? 'checked' : ''}> ${esc(bl.name)}</label>
-  `).join('') || '<p style="font-size:12px;color:var(--text-muted);">Créez d\'abord des pôles.</p>';
+  `).join('') || '<p style="font-size:12px;color:var(--text-muted);">Create business lines first.</p>';
   document.getElementById('area-delete-btn').style.display = isNew ? 'none' : '';
   panel.classList.add('open');
 }
@@ -1158,7 +1158,7 @@ function renderBLList() {
         <div class="item-color" style="background:${bl.color}"></div>
         <div>
           <div class="item-name">${esc(bl.name)}</div>
-          <div class="item-sub">${data.functions.filter(f=>f.businessLineId===bl.id).length} fonction(s)</div>
+          <div class="item-sub">${data.functions.filter(f=>f.businessLineId===bl.id).length} function(s)</div>
         </div>
       </div>
     </li>
@@ -1191,7 +1191,7 @@ function renderFuncList() {
         <div class="item-color" style="background:${bl?bl.color:'#ccc'}"></div>
         <div>
           <div class="item-name">${esc(f.name)}</div>
-          <div class="item-sub">${ppl.map(p=>p.name).join(', ') || 'Non assignée'}</div>
+          <div class="item-sub">${ppl.map(p=>p.name).join(', ') || 'Unassigned'}</div>
         </div>
       </div>
     </li>`;
@@ -1204,7 +1204,7 @@ function editBusinessLine(id) {
   const panel = document.getElementById('edit-bl');
   const isNew = !id;
   const bl = isNew ? null : data.businessLines.find(b=>b.id===id);
-  document.getElementById('edit-bl-title').textContent = isNew ? 'Ajouter un pôle' : 'Modifier le pôle';
+  document.getElementById('edit-bl-title').textContent = isNew ? 'Add business line' : 'Edit business line';
   document.getElementById('bl-id').value = id || '';
   document.getElementById('bl-name').value = bl ? bl.name : '';
   document.getElementById('bl-color').value = bl ? bl.color : '#0984e3';
@@ -1241,7 +1241,7 @@ function editPerson(id) {
   const panel = document.getElementById('edit-person');
   const isNew = !id;
   const p = isNew ? null : data.people.find(x=>x.id===id);
-  document.getElementById('edit-person-title').textContent = isNew ? 'Ajouter une personne' : 'Modifier la personne';
+  document.getElementById('edit-person-title').textContent = isNew ? 'Add person' : 'Edit person';
   document.getElementById('person-id').value = id || '';
   document.getElementById('person-name').value = p ? p.name : '';
   document.getElementById('person-title').value = p ? p.title : '';
@@ -1303,21 +1303,21 @@ function editFunction(id) {
   const panel = document.getElementById('edit-function');
   const isNew = !id;
   const fn = isNew ? null : data.functions.find(f=>f.id===id);
-  document.getElementById('edit-func-title').textContent = isNew ? 'Ajouter une fonction' : 'Modifier la fonction';
+  document.getElementById('edit-func-title').textContent = isNew ? 'Add function' : 'Edit function';
   document.getElementById('func-id').value = id || '';
   document.getElementById('func-name').value = fn ? fn.name : '';
 
   const blSel = document.getElementById('func-bl');
-  blSel.innerHTML = '<option value="">-- Choisir --</option>' +
+  blSel.innerHTML = '<option value="">-- Select --</option>' +
     data.businessLines.map(bl => `<option value="${bl.id}" ${fn && fn.businessLineId===bl.id?'selected':''}>${esc(bl.name)}</option>`).join('');
 
   const otherFuncs = data.functions.filter(f => f.id !== id);
   const reportsToSel = document.getElementById('func-reports-to');
-  reportsToSel.innerHTML = '<option value="">-- Aucun (niveau racine) --</option>' +
+  reportsToSel.innerHTML = '<option value="">-- None (top level) --</option>' +
     otherFuncs.map(f => `<option value="${f.id}" ${fn && fn.reportsTo===f.id?'selected':''}>${esc(f.name)}</option>`).join('');
 
   const dottedToSel = document.getElementById('func-dotted-to');
-  dottedToSel.innerHTML = '<option value="">-- Aucun --</option>' +
+  dottedToSel.innerHTML = '<option value="">-- None --</option>' +
     otherFuncs.map(f => `<option value="${f.id}" ${fn && fn.dottedTo===f.id?'selected':''}>${esc(f.name)}</option>`).join('');
 
   const cbContainer = document.getElementById('func-people-checkboxes');
@@ -1432,7 +1432,7 @@ function renderLegend() {
   const areas = data.areas || [];
   if (!areas.length) { el.style.display = 'none'; return; }
   el.style.display = '';
-  el.innerHTML = '<h4>Zones</h4>' + areas.map(a => {
+  el.innerHTML = '<h4>Areas</h4>' + areas.map(a => {
     const count = data.functions.filter(f => areaOf(f.businessLineId) === a).length;
     return `<div class="legend-row">
       <span class="legend-chip" style="background:${a.color}"></span>
@@ -1454,8 +1454,8 @@ function renderChart() {
 
   if (allNodes.length === 0) {
     const msg = isAdmin()
-      ? "Ajoutez des pôles, des personnes et des fonctions pour construire l'organigramme"
-      : "L'organigramme est en cours de construction";
+      ? "Add business lines, people and functions to build your org chart"
+      : "The org chart is being built";
     svg.innerHTML = `<text x="${rect.width/2}" y="${rect.height/2}" text-anchor="middle" fill="#b2bec3" font-size="16">${msg}</text>`;
     return;
   }
@@ -1547,7 +1547,7 @@ function renderChart() {
       const names = people.map(p=>p.name.split(' ')[0]).join(', ');
       svgContent += `<text class="node-name" x="${NODE_W/2}" y="78" text-anchor="middle" font-size="10">${esc(truncate(names, 30))}</text>`;
     } else {
-      svgContent += `<text x="${NODE_W/2}" y="58" text-anchor="middle" font-size="11" fill="#b2bec3" font-style="italic">Non assignée</text>`;
+      svgContent += `<text x="${NODE_W/2}" y="58" text-anchor="middle" font-size="11" fill="#b2bec3" font-style="italic">Unassigned</text>`;
     }
 
     if (bl) {
@@ -1666,10 +1666,10 @@ function importJSON() {
       closeModal();
       setTimeout(fitToScreen, 100);
     } else {
-      alert('Format invalide : le JSON doit contenir businessLines, people et functions.');
+      alert('Invalid format: JSON must contain businessLines, people and functions.');
     }
   } catch(e) {
-    alert('JSON invalide : ' + e.message);
+    alert('Invalid JSON: ' + e.message);
   }
 }
 
